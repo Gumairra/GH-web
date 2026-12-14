@@ -54,14 +54,18 @@ function initSensorSubscriber() {
             return;
         }
 
-        // Payload dari ESP_penerima.ino:
-        // { suhuUdara, kelembapan, phAir, tds, turbidity, esp_name,
-        //   statusTurbidity, teganganTurbidity }
+        // DHT1 tetap memakai nama payload lama; DHT2-DHT4 memakai nama kolom DB.
         // Kolom suhu_air, water_level_percent, water_level_height
         // belum dikirim oleh ESP32 saat ini sehingga disimpan NULL.
         const ph_air = payload.phAir ?? null;
         const suhu_udara = payload.suhuUdara ?? null;
         const humidity = payload.kelembapan ?? null;
+        const dht2_suhu = payload.dht2_suhu ?? payload.dht2Suhu ?? null;
+        const dht2_humidity = payload.dht2_humidity ?? payload.dht2Humidity ?? null;
+        const dht3_suhu = payload.dht3_suhu ?? payload.dht3Suhu ?? null;
+        const dht3_humidity = payload.dht3_humidity ?? payload.dht3Humidity ?? null;
+        const dht4_suhu = payload.dht4_suhu ?? payload.dht4Suhu ?? null;
+        const dht4_humidity = payload.dht4_humidity ?? payload.dht4Humidity ?? null;
         const tds = payload.tds ?? null;
         const ppm = payload.turbidity ?? null; // "PPM Air" di frontend = estimasi NTU turbidity
         const esp_name = payload.esp_name ?? null;
@@ -69,10 +73,16 @@ function initSensorSubscriber() {
         try {
             const { rows } = await pool.query(
                 `INSERT INTO monitoring_sensor
-                    (esp_name, ph_air, suhu_udara, humidity, tds, ppm)
-                 VALUES ($1, $2, $3, $4, $5, $6)
+                    (esp_name, ph_air, suhu_udara, humidity,
+                     dht2_suhu, dht2_humidity, dht3_suhu, dht3_humidity,
+                     dht4_suhu, dht4_humidity, tds, ppm)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
                  RETURNING id, created_at`,
-                [esp_name, ph_air, suhu_udara, humidity, tds, ppm]
+                [
+                    esp_name, ph_air, suhu_udara, humidity,
+                    dht2_suhu, dht2_humidity, dht3_suhu, dht3_humidity,
+                    dht4_suhu, dht4_humidity, tds, ppm,
+                ]
             );
 
             // Upsert status ESP (dipisah dari insert sensor supaya kalau
@@ -100,6 +110,12 @@ function initSensorSubscriber() {
                 ph_air,
                 suhu_udara,
                 humidity,
+                dht2_suhu,
+                dht2_humidity,
+                dht3_suhu,
+                dht3_humidity,
+                dht4_suhu,
+                dht4_humidity,
                 tds,
                 ppm,
                 created_at: rows[0].created_at,

@@ -1,4 +1,5 @@
 import SensorCard from "./SensorCard";
+import DhtHeatmap from "./DhtHeatmap";
 import { relativeFrom } from "../utils/time";
 import "./SensorSection.css";
 
@@ -39,7 +40,13 @@ const ICONS = {
     ),
 };
 
-function SensorSection({ sensors = [], loading = false, updatedAt = null }) {
+function SensorSection({
+    sensors = [],
+    dhtReadings = [],
+    dhtHistory = [],
+    loading = false,
+    updatedAt = null,
+}) {
     const skeletons = [0, 1, 2, 3, 4];
 
     return (
@@ -54,6 +61,12 @@ function SensorSection({ sensors = [], loading = false, updatedAt = null }) {
                         : "Belum ada pembacaan"}
                 </p>
             </div>
+
+            <DhtHeatmap
+                readings={dhtReadings}
+                history={dhtHistory}
+                loading={loading}
+            />
 
             <div className="sensor-section-grid">
                 {loading &&
@@ -88,6 +101,9 @@ function SensorSection({ sensors = [], loading = false, updatedAt = null }) {
                             key={s.title}
                             title={s.title}
                             sensors={s.sensors}
+                            dhtReadings={
+                                s.sensors?.includes("DHT22") ? dhtReadings : undefined
+                            }
                             icon={ICONS[s.title]}
                             value={
                                 s.value === null || s.value === undefined
@@ -98,6 +114,17 @@ function SensorSection({ sensors = [], loading = false, updatedAt = null }) {
                             status={s.status}
                             esp_name={s.esp_name}
                             progress={s.progress}
+                            isOnline={
+                                s.sensors?.includes("DHT22")
+                                    ? dhtReadings.some(
+                                          (reading) =>
+                                              reading.isOnline &&
+                                              (s.title === "Suhu Udara"
+                                                  ? Number.isFinite(reading.temperature)
+                                                  : Number.isFinite(reading.humidity))
+                                      )
+                                    : Boolean(s.value !== null && s.value !== undefined && s.isOnline)
+                            }
                         />
                     ))}
             </div>

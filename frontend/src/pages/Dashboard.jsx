@@ -2,14 +2,19 @@ import { useCallback, useEffect, useState } from "react";
 import SensorSection from "../components/SensorSection";
 import WaterLevel from "../components/WaterLevel";
 import EspSelector from "../components/EspSelector";
-import { getLatestSensor, getEsps, getAverageSuhu } from "../services/api";
+import {
+    getLatestSensor,
+    getEsps,
+    getDhtHeatmapHistory,
+} from "../services/api";
 import { relativeFrom, isOlderThan, isWithin } from "../utils/time";
 import WeatherWidget from "../components/WeatherWidget";
 import "./Dashboard.css";
 
 const POLL_MS = 3 * 60 * 1000;          // data sensor diambil tiap 3 menit
 const ONLINE_WINDOW_MS = 10 * 60 * 1000; // ESP dianggap online bila < 10 menit
-const STALE_MS = 15 * 60 * 1000;         // data dianggap basi bila > 15 menit
+const STALE_MS = 15 * 60 * 1000;         // data dianggap hagus bila > 15 menit
+const DHT_NAMES = ["DHT 1", "DHT 2", "DHT 3", "DHT 4"];
 
 function Dashboard() {
     const [data, setData] = useState(null);
@@ -18,6 +23,16 @@ function Dashboard() {
     const [esps, setEsps] = useState([]);
     const [selectedEsp, setSelectedEsp] = useState("");
     const [avgSuhu, setAvgSuhu] = useState(null);
+    const [avgHumidity, setAvgHumidity] = useState(null);
+    const [dhtHistory, setDhtHistory] = useState([]);
+    const [dhtReadings, setDhtReadings] = useState(
+        DHT_NAMES.map((dht_name) => ({
+            dht_name,
+            temperature: null,
+            humidity: null,
+            updatedAt: null,
+        }))
+    );
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const [lastUpdated, setLastUpdated] = useState(null);
@@ -48,14 +63,48 @@ function Dashboard() {
         async (manual = false) => {
             if (manual) setRefreshing(true);
             try {
-                const latest = await getLatestSensor(selectedEsp || undefined);
-                setData(latest?.data || null);
+                const [latest, heatmap] = await Promise.all([
+                    getLatestSensor(selectedEsp || undefined),
+                    getDhtHeatmapHistory(selectedEsp || undefined),
+                ]);
+                const latestData = latest?.data || null;
+                setData(latestData);
+                setDhtHistory(heatmap?.data?.columns || []);
 
-                const target = selectedEsp
-                    ? [selectedEsp]
-                    : esps.map((e) => e.esp_name).filter(Boolean);
-                const avg = await getAverageSuhu(target);
-                setAvgSuhu(avg?.data?.average_suhu ?? null);
+                const readings = DHT_NAMES.map((dht_name) => {
+                    const reading = latestData?.dhtSensors?.find(
+                        (item) => item.dht_name === dht_name
+                    );
+                    const updatedAt = reading?.updatedAt || latestData?.updatedAt || null;
+
+                    return {
+                        dht_name,
+                        temperature: reading?.temperature ?? null,
+                        humidity: reading?.humidity ?? null,
+                        updatedAt,
+                        isOnline: isWithin(updatedAt, ONLINE_WINDOW_MS),
+                    };
+                });
+                setDhtReadings(readings);
+
+                const onlineTemperatures = readings
+                    .filter((reading) => reading.isOnline && Number.isFinite(reading.temperature))
+                    .map((reading) => reading.temperature);
+                const onlineHumidity = readings
+                    .filter((reading) => reading.isOnline && Number.isFinite(reading.humidity))
+                    .map((reading) => reading.humidity);
+                setAvgSuhu(
+                    onlineTemperatures.length
+                        ? onlineTemperatures.reduce((sum, value) => sum + value, 0) /
+                              onlineTemperatures.length
+                        : null
+                );
+                setAvgHumidity(
+                    onlineHumidity.length
+                        ? onlineHumidity.reduce((sum, value) => sum + value, 0) /
+                              onlineHumidity.length
+                        : null
+                );
 
                 setError(null);
                 setErrorDismissed(false);
@@ -67,7 +116,7 @@ function Dashboard() {
                 if (manual) setRefreshing(false);
             }
         },
-        [selectedEsp, esps]
+        [selectedEsp]
     );
 
     // Ambil data sensor terbaru + rata-rata suhu sesuai ESP terpilih
@@ -87,6 +136,48 @@ function Dashboard() {
     }, [load]);
 
     const sensors = data?.sensors || [];
+    const currentDhtReadings = dhtReadings.map((reading) => ({
+        ...reading,
+        isOnline: isWithin(reading.updatedAt, ONLINE_WINDOW_MS),
+    }));
+    const sensorCards = sensors.map((sensor) => {
+        const average =
+            sensor.title === "Suhu Udara"
+                ? avgSuhu
+                : sensor.title === "Kelembapan"
+                    ? avgHumidity
+                    : null;
+        if (average === null || average === undefined) {
+            return sensor.title === "Suhu Udara" || sensor.title === "Kelembapan"
+                ? {
+                      ...sensor,
+                      value: null,
+                      status: "Tidak ada data",
+                      progress: 0,
+                      sensors: "DHT22 · 4 DHT",
+                      esp_name: null,
+                  }
+                : { ...sensor, isOnline: isWithin(data?.updatedAt, ONLINE_WINDOW_MS) };
+        }
+
+        const min = sensor.title === "Suhu Udara" ? 20 : 60;
+        const max = sensor.title === "Suhu Udara" ? 32 : 80;
+        const unit = sensor.title === "Suhu Udara" ? "°C" : "%RH";
+        const scaleMax = sensor.title === "Suhu Udara" ? 50 : 100;
+        return {
+            ...sensor,
+            value: average,
+            status:
+                average < min
+                    ? `Rendah · ${min}-${max}${unit}`
+                    : average > max
+                        ? `Tinggi · ${min}-${max}${unit}`
+                        : `Normal · ${min}-${max}${unit}`,
+            progress: Math.max(6, Math.min(100, Math.round((average / scaleMax) * 100))),
+            sensors: "DHT22 · 4 DHT",
+            esp_name: null,
+        };
+    });
     const hasData = Boolean(data && sensors.length);
     const abnormal = sensors.filter(
         (s) => s.value !== null && s.value !== undefined && !String(s.status).startsWith("Normal")
@@ -188,7 +279,7 @@ function Dashboard() {
 
                 <article className="kpi-card">
                     <div className="kpi-top">
-                        <p className="kpi-label">Rata-rata Suhu Udara</p>
+                        <p className="kpi-label">Rata-rata 4 DHT</p>
                         <span className="kpi-icon">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                                 <path d="M10 13V5a2 2 0 1 1 4 0v8a4 4 0 1 1-4 0z" />
@@ -200,7 +291,9 @@ function Dashboard() {
                         {avgSuhu !== null && avgSuhu !== undefined ? Number(avgSuhu).toFixed(1) : "—"}
                         <span className="kpi-unit">{avgSuhu !== null && avgSuhu !== undefined ? "°C" : ""}</span>
                     </p>
-                    <p className="kpi-foot">{selectedEsp || "Semua ESP"}</p>
+                    <p className="kpi-foot">
+                        {currentDhtReadings.filter((reading) => reading.isOnline).length} dari 4 sensor aktif
+                    </p>
                 </article>
 
                 <article className="kpi-card">
@@ -259,10 +352,16 @@ function Dashboard() {
 
             {/* Weather Widget */}
             {data && (
-                <WeatherWidget insideTemp={sensors.find((s) => s.title === "Suhu Udara")?.value ?? null} />
+                <WeatherWidget insideTemp={avgSuhu ?? null} />
             )}
 
-            <SensorSection sensors={sensors} loading={loading} updatedAt={data?.updatedAt} />
+            <SensorSection
+                sensors={sensorCards}
+                dhtReadings={currentDhtReadings}
+                dhtHistory={dhtHistory}
+                loading={loading}
+                updatedAt={data?.updatedAt}
+            />
 
             <WaterLevel
                 percent={data?.waterLevel?.percent ?? 0}

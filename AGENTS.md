@@ -75,6 +75,7 @@ backend/
 |---|---|---|
 | GET | `/api/health` | cek server |
 | GET | `/api/sensors/latest?esp=ESP_01` | data terbaru (opsional filter ESP) |
+| GET | `/api/sensors/dht-heatmap?esp=ESP_01` | riwayat heatmap empat DHT: titik suhu tiap 4 jam (bukan frekuensi pengiriman ESP); `esp` opsional |
 | GET | `/api/sensors/history?range=today\|week\|month` | agregat time-series |
 | GET | `/api/sensors/export?range=...` | download Excel (.xlsx, 2 sheet) |
 | POST | `/api/sensors` | kirim data sensor (bisa sertakan `esp_name`) |
@@ -98,15 +99,23 @@ di `src/routes/sensor.routes.js` agar URL-nya `/api/sensors/average-suhu`
   "esp_name": "ESP_01",
   "suhuUdara": 27.3,
   "kelembapan": 68,
+  "dht2_suhu": 27.8,
+  "dht2_humidity": 67,
+  "dht3_suhu": 28.1,
+  "dht3_humidity": 69,
+  "dht4_suhu": 27.5,
+  "dht4_humidity": 70,
   "phAir": 6.5,
   "tds": 850,
   "turbidity": 600
 }
 ```
 
-Mapping ke kolom DB: `suhuUdara→suhu_udara`, `kelembapan→humidity`,
-`phAir→ph_air`, `turbidity→ppm`. Field `suhu_air`, `water_level_percent`,
-`water_level_height` belum dikirim ESP sehingga disimpan `NULL`.
+Mapping ke kolom DB: DHT1 `suhuUdara→suhu_udara` dan
+`kelembapan→humidity`; DHT2–DHT4 memakai nama field database
+`dhtN_suhu`/`dhtN_humidity`; `phAir→ph_air`, `turbidity→ppm`. Field
+`suhu_air`, `water_level_percent`, `water_level_height` belum dikirim ESP
+sehingga disimpan `NULL`.
 
 ## Frontend Penting
 
@@ -115,17 +124,23 @@ Mapping ke kolom DB: `suhuUdara→suhu_udara`, `kelembapan→humidity`,
 - `src/layouts/MainLayout.jsx` — shell aplikasi: `Topbar` + `<main>` + footer +
   `ObjectDetectionDrawer` (drawer hanya di-mount saat dibuka).
 - `src/components/Topbar.jsx` — satu-satunya navigasi (Monitoring, Statistik,
-  Object Detection), status ESP online berbasis teks (tanpa badge LIVE palsu),
-  jam, dan menu mobile.
+  Dummy Dashboard, Object Detection), status ESP online berbasis teks (tanpa
+  badge LIVE palsu), jam, dan menu mobile.
 - `src/components/WeatherWidget.jsx` — widget prakiraan cuaca luar ruangan BMKG (Cikutra, Bandung) dengan ikon SVG dinamis, suhu, kelembapan, kecepatan angin, dan perbandingan suhu luar vs dalam greenhouse (`insideTemp`).
 - `src/components/ObjectDetectionDrawer.jsx` — panel deteksi objek real-time
   (stream MJPEG + metadata WebSocket). Status live/offline hanya ditampilkan
   di drawer berdasarkan koneksi sebenarnya. Dialog mengunci scroll, menjebak
   Tab, dan mengembalikan fokus ke tombol pemicu saat ditutup.
 - `src/pages/Dashboard.jsx` — polling tiap **3 menit**, strip KPI (status
-  greenhouse, rata-rata suhu, ESP online, pembacaan terakhir), WeatherWidget,
-  skeleton saat memuat, banner error yang bisa ditutup, tombol **Perbarui**,
+  greenhouse, rata-rata dari 4 DHT, ESP online, pembacaan terakhir), heatmap
+  4 DHT dengan 7 kolom waktu per 4 jam, detail suhu/kelembapan per DHT, indikator aktif/mati per kartu,
+  WeatherWidget, skeleton, banner error yang bisa ditutup, tombol **Perbarui**,
   chip data basi (> 15 menit), dropdown ESP.
+- `src/pages/DummyDashboard.jsx` — membaca sampel lokal dari
+  `dummy_sensor_data.json` yang memuat empat pembacaan DHT dan waktu sampel;
+  heatmap mengambil tujuh titik dengan jarak 4 jam.
+- `src/components/DhtHeatmap.jsx` — heatmap tabel suhu 4 DHT × 7 kolom waktu
+  dengan nilai tiap sel dan legenda gradasi.
 - `src/pages/Statistics.jsx` — polling tiap **3 menit**, toolbar sticky
   (filter range + **Unduh Excel** dengan status loading), skeleton, empty state,
   kartu ringkasan, dan bar pemakaian aktuator.
@@ -215,6 +230,10 @@ VITE_DETECTION_WS_URL=ws://localhost:8000/ws/detections
 ## Riwayat Perubahan Penting
 
 - 2026-11-20: Implementasi **Weather Widget** (Opsi C) untuk menampilkan prakiraan cuaca BMKG di Cikutra, Bandung (`adm4: 32.73.14.1002`). Menambahkan endpoint backend `/api/weather` dengan in-memory cache (TTL 1 jam) dan komponen frontend `WeatherWidget.jsx` yang menampilkan ikon cuaca SVG dari BMKG, suhu, kelembapan, angin, serta perbandingan suhu luar vs dalam greenhouse.
+- 2026-12-14: Dashboard menampilkan heatmap suhu dari 4 ESP/DHT pertama yang terdaftar (fallback `ESP_01`–`ESP_04`), rata-rata suhu dan kelembapan dari pembacaan DHT aktif, detail tiap node pada kartu DHT, serta indikator sensor aktif/mati berdasarkan kesegaran data 10 menit.
+- 2026-12-14: Setiap sampel `dummy_sensor_data.json` memuat timestamp serta pembacaan suhu dan kelembapan terpisah untuk ESP_01–ESP_04; heatmap Dummy Dashboard menampilkan tujuh sampel yang berjarak 4 jam.
+- 2026-12-14: Endpoint `GET /api/sensors/dht-heatmap` mengagregasi suhu per ESP pada interval 4 jam selama 24 jam untuk heatmap Dashboard live.
+- 2026-12-14: Tautan Dummy Dashboard tersedia pada navigasi desktop dan menu hamburger, dengan path yang sesuai rute `/dummy-dashboard`.
 - 2026-11-18: Review `emil-design-eng` + `remove-animations`: menghapus riak air tandon, shimmer skeleton (kini placeholder statis), `scroll-behavior: smooth` global, dan animasi masuk banner error. Drawer kini masuk dari tepi layar (bukan fade bergoyang 24px), menu mobile tumbuh dari pemicunya (120ms). Menambah state `:active` pada tombol, membatasi semua `:hover` dengan `@media (hover: hover) and (pointer: fine)`, menghapus `backdrop-filter` di atas stream MJPEG, menambah focus trap + pemulihan fokus pada drawer dan tombol Escape pada menu mobile, memperbaiki chip KPI yang mewarisi font monospace, menaikkan target sentuh tombol menjadi 40/44px, memendekkan transisi bar data ke 180–280ms, serta menambah token `--radius-inner` dan `role="progressbar"` pada bar sensor.
 - 2026-11-17: Pembersihan UI "anti AI-slop": menghapus badge LIVE palsu & dot berdenyut di navbar, menghapus shimmer/gradient hover, menghapus dua tombol Object Detection yang duplikat di desktop, menghapus ~120 baris CSS mati (`.bento-card*`, `.dashboard-bento-grid`, `.kpi-sparkline`, `.water-level-section`), menyatukan `.kpi-card` (sebelumnya dobel di `index.css` + `Dashboard.css`), mengganti Bento `nth-child` dengan grid `auto-fit`, menghapus latar blob radial, dan mengganti label uppercase ber-tracking dengan label normal. Warna grafik kini dibaca dari token CSS; konfigurasi env server deteksi dipindah ke `<details>`.
 - 2026-11-16: Modernisasi UI Dashboard (Bento Grid) & Navbar.

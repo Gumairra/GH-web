@@ -9,6 +9,10 @@ Backend ini otomatis **subscribe** ke topic `greenhouse/sensors` di broker
 publish data sensor, backend langsung menyimpannya ke tabel
 `monitoring_sensor` — tidak perlu request HTTP manual apapun.
 
+Payload MQTT DHT1 tetap memakai `suhuUdara` dan `kelembapan`. Untuk sensor
+tambahan, kirim `dht2_suhu`/`dht2_humidity`, `dht3_suhu`/`dht3_humidity`,
+dan `dht4_suhu`/`dht4_humidity` pada pesan yang sama.
+
 Untuk kontrol aktuator dari web ke ESP32 (menyalakan/mematikan kipas, lampu,
 pompa air, pompa nutrisi), backend **publish** ke topic yang di-subscribe
 ESP32:
@@ -62,6 +66,7 @@ memastikan API dan koneksi DB hidup.
 | Method | Endpoint                          | Dipakai oleh (frontend)                          |
 |--------|------------------------------------|---------------------------------------------------|
 | GET    | `/api/sensors/latest`              | `SensorSection.jsx`, `WaterLevel.jsx` (Dashboard)  |
+| GET    | `/api/sensors/dht-heatmap?esp=ESP_01` | Riwayat heatmap empat DHT tiap 4 jam selama 24 jam; `esp` opsional untuk memfilter perangkat |
 | GET    | `/api/sensors/history?range=today\|week\|month` | `LineChart.jsx` + kartu ringkasan di `Statistics.jsx` |
 | GET    | `/api/sensors/export?range=today\|week\|month`  | Tombol "Unduh Excel" di `Statistics.jsx` (file .xlsx, 2 sheet: Data Sensor + Pemakaian Aktuator) |
 | GET    | `/api/sensors/average-suhu?esp=ESP_01,ESP_02` | Kartu "Rata-rata Suhu Udara" di `Dashboard.jsx` (tanpa `esp` = semua ESP) |
@@ -77,8 +82,14 @@ memastikan API dan koneksi DB hidup.
 ```json
 {
   "data": {
+    "dhtSensors": [
+      { "dht_name": "DHT 1", "temperature": 28.4, "humidity": 68 },
+      { "dht_name": "DHT 2", "temperature": 28.1, "humidity": 67 },
+      { "dht_name": "DHT 3", "temperature": 28.7, "humidity": 69 },
+      { "dht_name": "DHT 4", "temperature": 27.9, "humidity": 70 }
+    ],
     "sensors": [
-      { "title": "Suhu Udara", "sensors": "DHT22", "value": 28.4, "unit": "°C",
+      { "title": "Suhu Udara", "sensors": "DHT22 · 4 sensor", "value": 28.3, "unit": "°C",
         "status": "Normal · 20-32°C", "progress": 57 },
       ...
     ],
@@ -149,6 +160,12 @@ curl -X POST http://localhost:4000/api/sensors \
   -H "Content-Type: application/json" \
   -d '{
     "ph_air": 6.5, "suhu_udara": 28.4, "suhu_air": 24.8,
+    "dht2_suhu": 28.1,
+    "dht2_humidity": 67,
+    "dht3_suhu": 28.7,
+    "dht3_humidity": 69,
+    "dht4_suhu": 27.9,
+    "dht4_humidity": 70, "suhu_air": 24.8,
     "humidity": 68, "tds": 850, "ppm": 600,
     "water_level_percent": 62, "water_level_height": 22.8
   }'

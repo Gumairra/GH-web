@@ -14,6 +14,15 @@ export function getLatestSensor(esp) {
     return fetch(`${BASE_URL}/api/sensors/latest${qs}`).then(handleResponse);
 }
 
+// GET /api/sensors/dht-heatmap?esp=ESP_01
+export function getDhtHeatmapHistory(esp) {
+    const espNames = Array.isArray(esp) ? esp : esp ? [esp] : [];
+    const qs = espNames.length
+        ? `?esp=${espNames.map(encodeURIComponent).join(",")}`
+        : "";
+    return fetch(`${BASE_URL}/api/sensors/dht-heatmap${qs}`).then(handleResponse);
+}
+
 // GET /api/sensors/history?range=today|week|month
 export function getSensorHistory(range = "today") {
     return fetch(`${BASE_URL}/api/sensors/history?range=${range}`).then(

@@ -36,6 +36,12 @@ client.on("connect", () => {
     const payloadPalsu = {
         suhuUdara: (25 + Math.random() * 5).toFixed(1) * 1,
         kelembapan: (60 + Math.random() * 15).toFixed(1) * 1,
+        dht2_suhu: (25 + Math.random() * 5).toFixed(1) * 1,
+        dht2_humidity: (60 + Math.random() * 15).toFixed(1) * 1,
+        dht3_suhu: (25 + Math.random() * 5).toFixed(1) * 1,
+        dht3_humidity: (60 + Math.random() * 15).toFixed(1) * 1,
+        dht4_suhu: (25 + Math.random() * 5).toFixed(1) * 1,
+        dht4_humidity: (60 + Math.random() * 15).toFixed(1) * 1,
         phAir: (6 + Math.random()).toFixed(2) * 1,
         tds: (400 + Math.random() * 200).toFixed(0) * 1,
         turbidity: (10 + Math.random() * 5).toFixed(1) * 1,

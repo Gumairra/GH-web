@@ -117,7 +117,7 @@ function Topbar({ onOpenDetection }) {
                         <span className="font-display block text-[15px] font-semibold text-ink">
                             I-WILL Greenhouse
                         </span>
-                        <span className="block text-[11px] text-mute">Smart monitoring</span>
+                        <span className="block text-[11px] text-mute">IoT Smart monitoring</span>
                     </span>
                 </NavLink>
 
@@ -136,6 +136,9 @@ function Topbar({ onOpenDetection }) {
                         </svg>
                         Object Detection
                     </button>
+                    <NavLink to="/dummy-dashboard" className={navLinkClass}>
+                        Dummy Dashboard
+                    </NavLink>
                 </nav>
 
                 {/* Aksi kanan */}
@@ -216,6 +219,13 @@ function Topbar({ onOpenDetection }) {
                         </svg>
                         Object Detection
                     </button>
+                    <NavLink
+                        to="/dummy-dashboard"
+                        className={navLinkClass}
+                        onClick={() => setMenuOpen(false)}
+                    >
+                        Dummy Dashboard
+                    </NavLink>
                     <div className="mt-2 flex items-center justify-between border-t border-line pt-2 text-[11px] text-mute">
                         <span>
                             {deviceState.apiOnline

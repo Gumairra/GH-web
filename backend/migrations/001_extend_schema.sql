@@ -8,7 +8,13 @@ ALTER TABLE public.monitoring_sensor
     ADD COLUMN IF NOT EXISTS tds numeric(6,2),
     ADD COLUMN IF NOT EXISTS ppm numeric(6,2),
     ADD COLUMN IF NOT EXISTS water_level_percent numeric(5,2),
-    ADD COLUMN IF NOT EXISTS water_level_height numeric(5,2);
+    ADD COLUMN IF NOT EXISTS water_level_height numeric(5,2),
+    ADD COLUMN IF NOT EXISTS dht2_suhu numeric(5,2),
+    ADD COLUMN IF NOT EXISTS dht2_humidity numeric(5,2),
+    ADD COLUMN IF NOT EXISTS dht3_suhu numeric(5,2),
+    ADD COLUMN IF NOT EXISTS dht3_humidity numeric(5,2),
+    ADD COLUMN IF NOT EXISTS dht4_suhu numeric(5,2),
+    ADD COLUMN IF NOT EXISTS dht4_humidity numeric(5,2);
 
 -- 2) Tabel log aktuator (Pompa Air, Lampu LED, Exhaust Fan)
 --    Dipakai untuk grafik "Pemakaian Aktuator" di halaman Statistik

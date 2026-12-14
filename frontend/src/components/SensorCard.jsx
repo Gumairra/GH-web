@@ -17,6 +17,8 @@ function SensorCard({
     icon,
     sensors,
     esp_name,
+    isOnline = false,
+    dhtReadings,
     progress = 0,
 }) {
     const tone = toneFor(status);
@@ -40,6 +42,11 @@ function SensorCard({
                 </div>
             </div>
 
+            <div className="sensor-card-connection" aria-label={isOnline ? "Sensor aktif" : "Sensor mati"}>
+                <span className={`sensor-live-dot${isOnline ? " is-online" : ""}`} aria-hidden="true" />
+                <span>{isOnline ? "Aktif" : "Mati"}</span>
+            </div>
+
             <div className="sensor-card-value-row">
                 <span className="sensor-card-value">{value}</span>
                 <span className="sensor-card-unit">{unit}</span>
@@ -54,6 +61,31 @@ function SensorCard({
                 </div>
                 <span className={`chip chip--${tone} sensor-card-status`}>{status}</span>
             </div>
+
+            {dhtReadings?.length > 0 && (
+                <details className="sensor-card-details">
+                    <summary>Lihat data 4 DHT</summary>
+                    <ul>
+                        {dhtReadings.map((reading) => (
+                            <li key={reading.dht_name || reading.esp_name}>
+                                <span>{reading.dht_name || reading.esp_name}</span>
+                                <span>
+                                    {title === "Suhu Udara"
+                                        ? Number.isFinite(reading.temperature)
+                                            ? `${reading.temperature.toFixed(1)} °C`
+                                            : "—"
+                                        : Number.isFinite(reading.humidity)
+                                            ? `${reading.humidity.toFixed(1)} %RH`
+                                            : "—"}
+                                </span>
+                                <span className={`sensor-card-detail-state${reading.isOnline ? " is-online" : ""}`}>
+                                    {reading.isOnline ? "Aktif" : "Mati"}
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                </details>
+            )}
         </article>
     );
 }
