@@ -103,6 +103,11 @@
     gap: 0.45rem;
 }
 
+.sensor-card-updated {
+    font-size: 10px;
+    color: var(--color-mute);
+}
+
 .sensor-card-bar {
     height: 4px;
     overflow: hidden;

@@ -135,8 +135,9 @@ sehingga disimpan `NULL`.
   greenhouse, ESP online, pembacaan terakhir, dan pemilih ESP/Node di samping
   pembacaan terakhir), heatmap 4 DHT dengan 7 kolom
   waktu per 4 jam, kartu suhu/kelembapan berisi rata-rata 4 DHT dan detail
-  tiap sensor, indikator aktif/mati per kartu, WeatherWidget tetap tampil tanpa
-  pembacaan sensor,
+  tiap sensor, nilai database terakhir beserta waktu pembacaan, angka 0 jika
+  belum ada data, indikator aktif/mati per kartu, WeatherWidget tetap tampil
+  tanpa pembacaan sensor,
   WeatherWidget, skeleton, banner error yang bisa ditutup, tombol **Perbarui**,
   chip data basi (> 15 menit), dropdown ESP.
 - `src/pages/DummyDashboard.jsx` — membaca sampel lokal dari

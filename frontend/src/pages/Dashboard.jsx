@@ -15,6 +15,13 @@ const POLL_MS = 3 * 60 * 1000;          // data sensor diambil tiap 3 menit
 const ONLINE_WINDOW_MS = 10 * 60 * 1000; // ESP dianggap online bila < 10 menit
 const STALE_MS = 15 * 60 * 1000;         // data dianggap hagus bila > 15 menit
 const DHT_NAMES = ["DHT 1", "DHT 2", "DHT 3", "DHT 4"];
+const SENSOR_FALLBACKS = [
+    { title: "Suhu Udara", sensors: "DHT22 · 4 DHT", value: null, unit: "°C" },
+    { title: "Kelembapan", sensors: "DHT22 · 4 DHT", value: null, unit: "%RH" },
+    { title: "pH Air", sensors: "ph", value: null, unit: "pH" },
+    { title: "PPM Air", sensors: "turbidity", value: null, unit: "ppm" },
+    { title: "TDS Air", sensors: "tds", value: null, unit: "ppm" },
+];
 
 function Dashboard() {
     const [data, setData] = useState(null);
@@ -87,22 +94,22 @@ function Dashboard() {
                 });
                 setDhtReadings(readings);
 
-                const onlineTemperatures = readings
-                    .filter((reading) => reading.isOnline && Number.isFinite(reading.temperature))
+                const temperatures = readings
+                    .filter((reading) => Number.isFinite(reading.temperature))
                     .map((reading) => reading.temperature);
-                const onlineHumidity = readings
-                    .filter((reading) => reading.isOnline && Number.isFinite(reading.humidity))
+                const humidityValues = readings
+                    .filter((reading) => Number.isFinite(reading.humidity))
                     .map((reading) => reading.humidity);
                 setAvgSuhu(
-                    onlineTemperatures.length
-                        ? onlineTemperatures.reduce((sum, value) => sum + value, 0) /
-                              onlineTemperatures.length
+                    temperatures.length
+                        ? temperatures.reduce((sum, value) => sum + value, 0) /
+                              temperatures.length
                         : null
                 );
                 setAvgHumidity(
-                    onlineHumidity.length
-                        ? onlineHumidity.reduce((sum, value) => sum + value, 0) /
-                              onlineHumidity.length
+                    humidityValues.length
+                        ? humidityValues.reduce((sum, value) => sum + value, 0) /
+                              humidityValues.length
                         : null
                 );
 
@@ -140,24 +147,38 @@ function Dashboard() {
         ...reading,
         isOnline: isWithin(reading.updatedAt, ONLINE_WINDOW_MS),
     }));
-    const sensorCards = sensors.map((sensor) => {
-        const average =
-            sensor.title === "Suhu Udara"
+    const sensorCards = (sensors.length ? sensors : SENSOR_FALLBACKS).map((sensor) => {
+        const isDht =
+            sensor.title === "Suhu Udara" || sensor.title === "Kelembapan";
+        const value = isDht
+            ? sensor.title === "Suhu Udara"
                 ? avgSuhu
-                : sensor.title === "Kelembapan"
-                    ? avgHumidity
-                    : null;
-        if (average === null || average === undefined) {
-            return sensor.title === "Suhu Udara" || sensor.title === "Kelembapan"
-                ? {
-                      ...sensor,
-                      value: null,
-                      status: "Tidak ada data",
-                      progress: 0,
-                      sensors: "DHT22 · 4 DHT",
-                      esp_name: null,
-                  }
-                : { ...sensor, isOnline: isWithin(data?.updatedAt, ONLINE_WINDOW_MS) };
+                : avgHumidity
+            : sensor.value;
+        const numericValue =
+            value === null || value === undefined ? null : Number(value);
+        const hasReading = Number.isFinite(numericValue);
+
+        if (!hasReading) {
+            return {
+                ...sensor,
+                value: 0,
+                status: "Tidak ada data",
+                progress: 0,
+                isOnline: false,
+                hasReading: false,
+                sensors: isDht ? "DHT22 · 4 DHT" : sensor.sensors,
+                esp_name: sensor.esp_name || null,
+            };
+        }
+
+        if (!isDht) {
+            return {
+                ...sensor,
+                value: numericValue,
+                isOnline: isWithin(data?.updatedAt, ONLINE_WINDOW_MS),
+                hasReading: true,
+            };
         }
 
         const min = sensor.title === "Suhu Udara" ? 20 : 60;
@@ -166,21 +187,23 @@ function Dashboard() {
         const scaleMax = sensor.title === "Suhu Udara" ? 50 : 100;
         return {
             ...sensor,
-            value: average,
+            value: numericValue,
             status:
-                average < min
+                numericValue < min
                     ? `Rendah · ${min}-${max}${unit}`
-                    : average > max
+                    : numericValue > max
                         ? `Tinggi · ${min}-${max}${unit}`
                         : `Normal · ${min}-${max}${unit}`,
-            progress: Math.max(6, Math.min(100, Math.round((average / scaleMax) * 100))),
+            progress: Math.max(6, Math.min(100, Math.round((numericValue / scaleMax) * 100))),
             sensors: "DHT22 · 4 DHT",
             esp_name: null,
+            hasReading: true,
         };
     });
-    const hasData = Boolean(data && sensors.length);
-    const abnormal = sensors.filter(
-        (s) => s.value !== null && s.value !== undefined && !String(s.status).startsWith("Normal")
+    const hasData = sensorCards.some((sensor) => sensor.hasReading);
+    const abnormal = sensorCards.filter(
+        (sensor) =>
+            sensor.hasReading && !String(sensor.status).startsWith("Normal")
     ).length;
 
     const onlineCount = esps.filter((e) => isWithin(e.last_seen, ONLINE_WINDOW_MS)).length;
@@ -344,6 +367,7 @@ function Dashboard() {
                 dhtHistory={dhtHistory}
                 loading={loading}
                 updatedAt={data?.updatedAt}
+                showCardTimestamp
             />
 
             <WaterLevel

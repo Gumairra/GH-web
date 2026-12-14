@@ -1,5 +1,18 @@
 import "./SensorCard.css";
 
+function formatTimestamp(value) {
+    if (!value) return null;
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return null;
+    return date.toLocaleString("id-ID", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+    });
+}
+
 // Tentukan nada warna kartu dari label status yang dikirim backend
 function toneFor(status) {
     if (!status) return "neutral";
@@ -20,8 +33,11 @@ function SensorCard({
     isOnline = false,
     dhtReadings,
     progress = 0,
+    updatedAt = null,
+    showTimestamp = false,
 }) {
     const tone = toneFor(status);
+    const timestamp = formatTimestamp(updatedAt);
     // Jaga nilai progress tetap angka valid agar lebar bar dan aria-valuenow tidak NaN
     const safeProgress = Math.max(0, Math.min(Number(progress) || 0, 100));
     const width = `${Math.max(6, safeProgress)}%`;
@@ -53,6 +69,11 @@ function SensorCard({
             </div>
 
             <div className="sensor-card-foot">
+                {showTimestamp && (
+                    <p className="sensor-card-updated">
+                        {timestamp? `Data terakhir ${timestamp}`: "Belum ada pembacaan"}
+                    </p>
+                )}
                 <div className="sensor-card-bar" role="progressbar" aria-label={`${title} ${value} ${unit}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(safeProgress)}>
                     <span
                         className={`sensor-card-bar-fill sensor-card-bar-fill--${tone}`}

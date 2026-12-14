@@ -46,6 +46,7 @@ function SensorSection({
     dhtHistory = [],
     loading = false,
     updatedAt = null,
+    showCardTimestamp = false,
 }) {
     const skeletons = [0, 1, 2, 3, 4];
 
@@ -114,6 +115,8 @@ function SensorSection({
                             status={s.status}
                             esp_name={s.esp_name}
                             progress={s.progress}
+                            updatedAt={updatedAt}
+                            showTimestamp={showCardTimestamp}
                             isOnline={
                                 s.sensors?.includes("DHT22")
                                     ? dhtReadings.some(
@@ -123,7 +126,11 @@ function SensorSection({
                                                   ? Number.isFinite(reading.temperature)
                                                   : Number.isFinite(reading.humidity))
                                       )
-                                    : Boolean(s.value !== null && s.value !== undefined && s.isOnline)
+                                    : Boolean(
+                                          (s.hasReading ??
+                                              (s.value !== null && s.value !== undefined)) &&
+                                              s.isOnline
+                                      )
                             }
                         />
                     ))}
