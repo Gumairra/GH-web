@@ -132,13 +132,16 @@ sehingga disimpan `NULL`.
   di drawer berdasarkan koneksi sebenarnya. Dialog mengunci scroll, menjebak
   Tab, dan mengembalikan fokus ke tombol pemicu saat ditutup.
 - `src/pages/Dashboard.jsx` — polling tiap **3 menit**, strip KPI (status
-  greenhouse, rata-rata dari 4 DHT, ESP online, pembacaan terakhir), heatmap
-  4 DHT dengan 7 kolom waktu per 4 jam, detail suhu/kelembapan per DHT, indikator aktif/mati per kartu,
+  greenhouse, ESP online, pembacaan terakhir, dan pemilih ESP/Node di samping
+  pembacaan terakhir), heatmap 4 DHT dengan 7 kolom
+  waktu per 4 jam, kartu suhu/kelembapan berisi rata-rata 4 DHT dan detail
+  tiap sensor, indikator aktif/mati per kartu,
   WeatherWidget, skeleton, banner error yang bisa ditutup, tombol **Perbarui**,
   chip data basi (> 15 menit), dropdown ESP.
 - `src/pages/DummyDashboard.jsx` — membaca sampel lokal dari
   `dummy_sensor_data.json` yang memuat empat pembacaan DHT dan waktu sampel;
-  heatmap mengambil tujuh titik dengan jarak 4 jam.
+  heatmap mengambil tujuh titik dengan jarak 4 jam; rata-rata tampil pada
+  kartu sensor tanpa KPI rata-rata terpisah.
 - `src/components/DhtHeatmap.jsx` — heatmap tabel suhu 4 DHT × 7 kolom waktu
   dengan nilai tiap sel dan legenda gradasi.
 - `src/pages/Statistics.jsx` — polling tiap **3 menit**, toolbar sticky

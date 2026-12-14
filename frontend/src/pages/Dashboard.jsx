@@ -279,25 +279,6 @@ function Dashboard() {
 
                 <article className="kpi-card">
                     <div className="kpi-top">
-                        <p className="kpi-label">Rata-rata 4 DHT</p>
-                        <span className="kpi-icon">
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                <path d="M10 13V5a2 2 0 1 1 4 0v8a4 4 0 1 1-4 0z" />
-                                <path d="M12 9v5" />
-                            </svg>
-                        </span>
-                    </div>
-                    <p className="kpi-value num-tick">
-                        {avgSuhu !== null && avgSuhu !== undefined ? Number(avgSuhu).toFixed(1) : "—"}
-                        <span className="kpi-unit">{avgSuhu !== null && avgSuhu !== undefined ? "°C" : ""}</span>
-                    </p>
-                    <p className="kpi-foot">
-                        {currentDhtReadings.filter((reading) => reading.isOnline).length} dari 4 sensor aktif
-                    </p>
-                </article>
-
-                <article className="kpi-card">
-                    <div className="kpi-top">
                         <p className="kpi-label">ESP Online</p>
                         <span className="kpi-icon">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -331,24 +312,28 @@ function Dashboard() {
                         {data?.esp_name ? `Sumber ${data.esp_name}` : "Belum ada sumber data"}
                     </p>
                 </article>
+
+                <article className="kpi-card">
+                    <div className="kpi-top">
+                        <p className="kpi-label">Pilih ESP / Node</p>
+                    </div>
+                    <EspSelector value={selectedEsp} onChange={setSelectedEsp} esps={esps} />
+                </article>
             </section>
 
-            {/* Toolbar pemilih node */}
-            <div className="dashboard-toolbar">
-                <div className="flex items-center gap-2">
-                    <span className="dashboard-toolbar-label">Pilih ESP / Node</span>
-                    <EspSelector value={selectedEsp} onChange={setSelectedEsp} esps={esps} />
+            {/* Status pembacaan */}
+            {(isStale || data?.esp_name) && (
+                <div className="dashboard-toolbar">
+                    <div className="flex items-center gap-2">
+                        {isStale && (
+                            <span className="chip chip--warning">
+                                Data {relativeFrom(data.updatedAt)}
+                            </span>
+                        )}
+                        {data?.esp_name && <span className="chip chip--neutral">{data.esp_name}</span>}
+                    </div>
                 </div>
-
-                <div className="flex items-center gap-2">
-                    {isStale && (
-                        <span className="chip chip--warning">
-                            Data {relativeFrom(data.updatedAt)}
-                        </span>
-                    )}
-                    {data?.esp_name && <span className="chip chip--neutral">{data.esp_name}</span>}
-                </div>
-            </div>
+            )}
 
             {/* Weather Widget */}
             {data && (

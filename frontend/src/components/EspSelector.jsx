@@ -18,7 +18,7 @@ function EspSelector({ value, onChange, esps = [] }) {
         <select
             value={value}
             onChange={(e) => onChange(e.target.value)}
-            className="rounded-full border border-line bg-white px-3 py-1.5 text-sm focus:ring-2 focus:ring-leaf"
+            className="w-full rounded-full border border-line bg-white px-3 py-1.5 text-sm focus:ring-2 focus:ring-leaf"
         >
             <option value="">-- Semua ESP (rata-rata) --</option>
             {daftar.map((esp) => (
