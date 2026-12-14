@@ -336,9 +336,7 @@ function Dashboard() {
             )}
 
             {/* Weather Widget */}
-            {data && (
-                <WeatherWidget insideTemp={avgSuhu ?? null} />
-            )}
+            <WeatherWidget insideTemp={avgSuhu ?? null} />
 
             <SensorSection
                 sensors={sensorCards}
