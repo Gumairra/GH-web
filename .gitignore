@@ -1,2 +1,16 @@
 # Dokumentasi lokal, tidak untuk di-push
 I-WILL_Greenhouse_AI_Documentation/
+
+# Local environment configuration and secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Private keys and certificates
+*.pem
+*.key
+*.p12
+*.pfx
+
+/frontend/.env
